@@ -247,9 +247,6 @@
 
     renderProductCard(product) {
       const formattedPrice = Number(product.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-      const pixPrice = product.pix_discount_price
-        ? Number(product.pix_discount_price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-        : null;
 
       const rawImg = product.image ? product.image.replace(/^\//, '') : 'assets/products/item_ac30f328e209483a98fbcc35074b9295.jpg';
       const imgSrc = rawImg.startsWith('assets/') ? rawImg : `/${rawImg}`;
@@ -262,7 +259,6 @@
             <div class="concierge-product-name" title="${this.escapeHtml(product.name)}">${this.escapeHtml(product.name)}</div>
             <div class="concierge-product-price-row">
               <span class="concierge-product-price">${formattedPrice}</span>
-              ${pixPrice ? `<span class="concierge-product-pix">${pixPrice} no Pix</span>` : ''}
             </div>
             <div class="concierge-product-actions">
               <button type="button" class="concierge-btn-sm concierge-btn-outline concierge-action-view" data-id="${this.escapeHtml(product.id)}">

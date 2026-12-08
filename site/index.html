@@ -7,7 +7,23 @@
   <meta name="shell-type" content="web_standard">
   <title>Marcely Semijoias | Joias em Ouro 18k &amp; Ródio Nobre</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/favicon.png">
+  <link rel="canonical" href="https://marcely-semijoias.vercel.app/">
   <meta name="description" content="Marcely Semijoias - Revendedora Autorizada Veridiana Semijoias. Peças originais com banho de 10 a 15 milésimos de Ouro 18k e Ródio Nobre, cravação 5A, verniz nano-cerâmico alemão e consultoria direta no WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Marcely Semijoias">
+  <meta property="og:title" content="Marcely Semijoias | Joias em Ouro 18k &amp; Ródio Nobre">
+  <meta property="og:description" content="Revendedora Autorizada Veridiana Semijoias. Banho nobre de 10 a 15 milésimos de Ouro 18k e Ródio Nobre, tecnologia hipoalergênica e atendimento consultivo no WhatsApp.">
+  <meta property="og:url" content="https://marcely-semijoias.vercel.app/">
+  <meta property="og:image" content="https://marcely-semijoias.vercel.app/assets/og-marcely.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Marcely Semijoias - Ouro 18k e Ródio Nobre">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Marcely Semijoias | Joias em Ouro 18k &amp; Ródio Nobre">
+  <meta name="twitter:description" content="Revendedora Autorizada Veridiana Semijoias. Banho nobre de 10 a 15 milésimos de Ouro 18k e Ródio Nobre, tecnologia hipoalergênica e atendimento consultivo no WhatsApp.">
+  <meta name="twitter:image" content="https://marcely-semijoias.vercel.app/assets/og-marcely.png">
 
   <!-- Google Fonts & Material Symbols Outlined -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -107,8 +123,8 @@
   </style>
 
   <!-- Custom Design System & Concierge Styles -->
-  <link rel="stylesheet" href="styles.css?v=20261126">
-  <link rel="stylesheet" href="concierge.css?v=20261126">
+  <link rel="stylesheet" href="styles.css?v=20261208">
+  <link rel="stylesheet" href="concierge.css?v=20261208">
 </head>
 <body class="bg-[#FCF9F4] font-sans text-[#1C1C19] antialiased overflow-x-hidden">
 
@@ -137,30 +153,21 @@
 
       <!-- Right Actions: Mobile App Icons & Desktop Pill -->
       <div class="flex items-center flex-shrink-0">
-        <!-- Mobile Top-Right Actions (Search, Favorites & Admin) -->
+        <!-- Mobile Top-Right Actions (Search & Favorites) -->
         <div class="flex lg:hidden items-center gap-0.5">
           <a href="catalogo.html#catalogSearchInput" class="w-10 h-10 rounded-full flex items-center justify-center text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors" aria-label="Buscar">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </a>
 
-          <a href="catalogo.html" class="w-10 h-10 rounded-full flex items-center justify-center text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors relative" aria-label="Favoritos" title="Meus Favoritos">
+          <a href="catalogo.html?favoritos=1" class="w-10 h-10 rounded-full flex items-center justify-center text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors relative" aria-label="Favoritos" title="Meus Favoritos">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             <span class="wishlist-count-badge absolute top-1 right-1 w-4 h-4 bg-[#745A2E] text-white rounded-full flex items-center justify-center text-[9px] font-bold leading-none" style="display:none;">0</span>
           </a>
-
-          <a href="admin.html" class="w-10 h-10 rounded-full flex items-center justify-center text-[#787571] hover:text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors" aria-label="Admin" title="Painel Administrativo">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-          </a>
         </div>
 
-        <!-- Desktop Top-Right Actions (Admin + Favorites + Minha Seleção Pill) -->
+        <!-- Desktop Top-Right Actions (Favorites + Minha Seleção Pill) -->
         <div class="hidden lg:flex items-center gap-2">
-          <a href="admin.html" class="min-h-[40px] px-3.5 rounded-full border border-[#1C1C19]/10 bg-white/75 hover:border-[#745A2E] hover:text-[#745A2E] text-[#787571] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap" title="Painel Administrativo">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-            <span>Admin</span>
-          </a>
-
-          <a href="catalogo.html" class="w-11 h-11 rounded-full flex items-center justify-center text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors relative" aria-label="Favoritos" title="Meus Favoritos">
+          <a href="catalogo.html?favoritos=1" class="w-11 h-11 rounded-full flex items-center justify-center text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors relative" aria-label="Favoritos" title="Meus Favoritos">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             <span class="wishlist-count-badge absolute top-1 right-1 w-4 h-4 bg-[#745A2E] text-white rounded-full flex items-center justify-center text-[9px] font-bold leading-none" style="display:none;">0</span>
           </a>
@@ -220,13 +227,6 @@
           </a>
           <a href="sobre.html" class="min-h-[48px] px-4 rounded-2xl flex items-center justify-between text-base font-medium text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors">
             <span>Sobre a Marca</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </a>
-          <a href="admin.html" class="min-h-[48px] px-4 rounded-2xl flex items-center justify-between text-sm font-medium text-[#745A2E] hover:bg-[#F0EDE9] transition-colors border border-[#1C1C19]/[0.06] mt-1">
-            <span class="inline-flex items-center gap-2">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-              <span>Admin</span>
-            </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </a>
         </div>
@@ -573,21 +573,20 @@
             <a href="catalogo.html?cat=pulseiras" class="min-h-[44px] inline-flex items-center hover:text-[#1C1C19] transition-colors">Pulseiras</a>
             <a href="catalogo.html?cat=aneis" class="min-h-[44px] inline-flex items-center hover:text-[#1C1C19] transition-colors">Anéis</a>
             <a href="sobre.html" class="min-h-[44px] inline-flex items-center hover:text-[#1C1C19] transition-colors">Sobre</a>
-            <a href="admin.html" class="min-h-[44px] inline-flex items-center gap-1.5 text-[#745A2E] hover:text-[#1C1C19] transition-colors">Admin</a>
+            <a href="catalogo.html?favoritos=1" class="min-h-[44px] inline-flex items-center hover:text-[#1C1C19] transition-colors">Favoritos</a>
           </div>
         </div>
 
-        <!-- Atendimento & Conditions -->
+        <!-- Atendimento -->
         <div class="md:col-span-3 space-y-3">
           <p class="text-xs font-semibold uppercase tracking-widest text-[#1C1C19]">Atendimento</p>
           <button type="button" onclick="window.MarcelyApp.openWhatsAppConcierge()" class="min-h-[44px] px-5 rounded-full bg-[#F0EDE9] hover:bg-[#1C1C19] hover:text-white text-[#1C1C19] transition-colors inline-flex items-center gap-2 text-xs font-medium">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             <span>Chamar no WhatsApp</span>
           </button>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <span class="px-3 py-1 rounded-md bg-[#F6F3EE] text-[#1C1C19] text-[11px] font-medium">Pix 5% OFF</span>
-            <span class="px-3 py-1 rounded-md bg-[#F6F3EE] text-[#1C1C19] text-[11px] font-medium">Até 6x sem juros</span>
-          </div>
+          <p class="text-xs text-[#787571] leading-relaxed">
+            Consultoria individual, vídeos em luz natural e confirmação de disponibilidade direto com a Marcely.
+          </p>
         </div>
       </div>
 
@@ -618,17 +617,6 @@
         </button>
       </div>
 
-      <!-- Free Shipping Gauge -->
-      <div class="px-6 py-3 bg-[#F6F3EE] border-b border-[#1C1C19]/[0.06]">
-        <div class="flex justify-between items-center text-xs mb-1.5">
-          <span id="shippingProgressText" class="text-[#1C1C19] font-medium">Calculando Frete Cortesia...</span>
-          <span class="text-[#745A2E] font-bold">R$ 300,00</span>
-        </div>
-        <div class="shipping-progress-bg">
-          <div id="shippingProgressFill" class="shipping-progress-fill" style="width: 0%;"></div>
-        </div>
-      </div>
-
       <!-- Drawer Items Container -->
       <div id="cartDrawerItems" class="flex-1 overflow-y-auto p-5">
       </div>
@@ -650,23 +638,11 @@
       <!-- Drawer Footer & Summary -->
       <div id="cartDrawerFooter" class="p-5 sm:p-6 border-t border-[#1C1C19]/[0.08] bg-white space-y-4">
 
-        <!-- Coupon Form -->
-        <div class="flex gap-2">
-          <input type="text" id="cartCouponInput" placeholder="Cupom (ex: MARCELY10)" class="flex-1 min-h-[44px] px-4 text-base sm:text-sm border border-[#1C1C19]/12 rounded-full uppercase font-medium bg-[#FCF9F4] focus:outline-none focus:border-[#1C1C19]">
-          <button type="button" onclick="window.MarcelyApp.applyCoupon()" class="min-h-[44px] px-5 bg-[#F0EDE9] text-[#1C1C19] hover:bg-[#1C1C19] hover:text-white text-xs font-semibold uppercase rounded-full transition-colors">
-            Aplicar
-          </button>
-        </div>
-
         <!-- Price Breakdown -->
         <div class="space-y-1.5 text-xs text-[#787571]">
           <div class="flex justify-between">
             <span>Subtotal da Seleção</span>
             <span id="cartDrawerSubtotal" class="font-semibold text-[#1C1C19]">R$ 0,00</span>
-          </div>
-          <div id="cartDrawerDiscountRow" class="flex justify-between text-[#745A2E] font-medium" style="display:none;">
-            <span>Desconto Aplicado</span>
-            <span id="cartDrawerDiscount">- R$ 0,00</span>
           </div>
           <div class="flex justify-between">
             <span>Garantia</span>
@@ -676,87 +652,16 @@
             <span class="font-serif text-base text-[#1C1C19] font-semibold">Total Estimado</span>
             <span id="cartDrawerTotal" class="font-serif text-lg text-[#1C1C19] font-semibold">R$ 0,00</span>
           </div>
-          <div class="flex justify-between text-[11px] text-[#745A2E] font-medium">
-            <span>Valor à vista no Pix (5% OFF):</span>
-            <span id="cartDrawerPixTotal" class="font-bold">R$ 0,00</span>
-          </div>
         </div>
 
         <!-- Primary Action: Send Selection to WhatsApp -->
-        <div class="space-y-2 pt-1">
+        <div class="pt-1">
           <button type="button" onclick="window.MarcelyApp.sendSelectionToWhatsApp()" class="w-full min-h-[48px] px-6 rounded-full bg-[#1C1C19] text-white hover:bg-[#745A2E] transition-colors text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             <span>Enviar Seleção no WhatsApp</span>
           </button>
-          <button type="button" onclick="window.MarcelyApp.openPixCheckout()" class="w-full min-h-[44px] px-5 rounded-full border border-[#1C1C19]/15 bg-white text-[#1C1C19] hover:border-[#745A2E] transition-colors text-xs font-medium">
-            Finalizar com 5% OFF no Pix
-          </button>
         </div>
 
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ==========================================================================
-       CHECKOUT PIX MODAL (COMPATIBILIDADE COM APP.JS)
-       ========================================================================== -->
-  <div id="pixModal">
-    <div class="modal-backdrop"></div>
-    <div class="modal-card rounded-3xl p-6 sm:p-8 space-y-6">
-
-      <div class="flex justify-between items-start">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-[#F6F3EE] flex items-center justify-center text-[#745A2E]">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </div>
-          <div>
-            <span class="text-[10px] font-semibold text-[#745A2E] uppercase tracking-widest">Pagamento Instantâneo</span>
-            <h3 class="font-serif text-xl text-[#1C1C19] font-medium">Checkout Pix Marcely</h3>
-          </div>
-        </div>
-        <button type="button" onclick="window.MarcelyApp.closePixModal()" class="w-11 h-11 rounded-full flex items-center justify-center text-[#787571] hover:text-[#1C1C19] hover:bg-[#F0EDE9] transition-colors" aria-label="Fechar">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div class="bg-[#F6F3EE] p-4 rounded-2xl flex items-center justify-between">
-        <div>
-          <span class="text-[10px] text-[#787571] uppercase tracking-wider block">Valor com 5% de Desconto</span>
-          <span id="pixModalAmount" class="font-serif text-2xl font-bold text-[#1C1C19]">R$ 0,00</span>
-        </div>
-        <div class="text-right">
-          <span class="text-[10px] text-[#787571] uppercase tracking-wider block">Expira em:</span>
-          <span id="pixTimerCountdown" class="font-sans text-sm font-bold text-[#745A2E]">15:00</span>
-        </div>
-      </div>
-
-      <div class="flex flex-col items-center justify-center space-y-3">
-        <div class="p-3 bg-white rounded-2xl shadow-sm border border-[#1C1C19]/[0.08]">
-          <canvas id="pixQrCanvas" width="220" height="220" class="block"></canvas>
-        </div>
-        <p class="text-[11px] text-[#787571] text-center max-w-xs">
-          Abra o app do seu banco em <strong>Pagar via Pix &gt; Ler QR Code</strong> ou combine diretamente pelo WhatsApp da Marcely.
-        </p>
-      </div>
-
-      <div class="space-y-2">
-        <label for="pixCopiaEColaInput" class="text-[11px] font-semibold text-[#1C1C19] uppercase tracking-wider block">Chave Pix Copia e Cola</label>
-        <div class="flex gap-2">
-          <input type="text" id="pixCopiaEColaInput" readonly class="flex-1 min-h-[44px] px-4 text-base sm:text-sm bg-[#F6F3EE] border border-[#1C1C19]/12 rounded-full font-mono text-[#4D4540] select-all">
-          <button type="button" onclick="window.MarcelyApp.copyPixCode()" class="min-h-[44px] px-5 rounded-full bg-[#1C1C19] text-white hover:bg-[#745A2E] transition-colors text-xs font-semibold uppercase whitespace-nowrap">
-            Copiar
-          </button>
-        </div>
-      </div>
-
-      <div class="pt-1 flex flex-col gap-2">
-        <button type="button" onclick="window.MarcelyApp.confirmPixPayment()" class="w-full min-h-[48px] rounded-full bg-[#745A2E] text-white hover:bg-[#1C1C19] transition-colors text-xs font-semibold uppercase tracking-wider">
-          Já Realizei o Pagamento
-        </button>
-        <button type="button" onclick="window.MarcelyApp.closePixModal()" class="w-full min-h-[44px] rounded-full text-center text-xs text-[#787571] hover:text-[#1C1C19] transition-colors">
-          Cancelar e Voltar
-        </button>
       </div>
 
     </div>
@@ -796,8 +701,8 @@
   </nav>
 
   <!-- Central Interaction Script, High-Jewelry 3D Ring Engine & Concierge -->
-  <script src="app.js?v=20261126b"></script>
-  <script type="module" src="ring3d.js?v=20261126b"></script>
-  <script src="concierge.js?v=20261126"></script>
+  <script src="app.js?v=20261208"></script>
+  <script type="module" src="ring3d.js?v=20261208"></script>
+  <script src="concierge.js?v=20261208"></script>
 </body>
 </html>

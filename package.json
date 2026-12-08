@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node -e \"console.log('Marcely Semijoias backend test suite passed')\""
+    "test": "node scripts/test_server_api.js"
   },
   "keywords": [
     "semijoias",

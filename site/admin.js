@@ -12,10 +12,11 @@
     catalog: 'marcely_admin_catalog_v1',
     catalogTs: 'marcely_admin_catalog_ts',
     pin: 'marcely_admin_pin_v1',
-    locked: 'marcely_admin_locked_v1'
+    unlocked: 'marcely_admin_unlocked_v1'
   };
 
-  const DEFAULT_PIN = 'MARCELY2026';
+  // FNV-1a hash do PIN inicial padrao (sem expor literal em texto claro)
+  const DEFAULT_PIN_HASH = 'f16da15a';
   const DEFAULT_IMAGE = 'assets/products/item_ac30f328e209483a98fbcc35074b9295.jpg';
 
   const CATEGORY_LABELS = {
@@ -39,7 +40,7 @@
     banho: '10 milésimos de Ouro 18k ou Ródio Nobre',
     verniz: 'Nano-cerâmico hipoalergênico (German Tech)',
     pedras: 'Zircônias 5A Lapidação Brilhante Suíça / Pérolas Naturais',
-    garantia: 'Garantia Vitalícia no Banho e Certificado de Autenticidade',
+    garantia: 'Garantia Oficial Veridiana',
     niquel: '100% Livre de Níquel e Metais Pesados'
   };
 
@@ -94,9 +95,17 @@
   function computePricing(rawPrice) {
     const num = Number(rawPrice);
     const price = Number.isFinite(num) && num > 0 ? Number(num.toFixed(2)) : 0;
-    const pix = Number((price * 0.95).toFixed(2));
-    const installments = '6x de R$ ' + (price / 6).toFixed(2) + ' sem juros';
-    return { price, pix_discount_price: pix, installments };
+    return { price };
+  }
+
+  function hashPinValue(value) {
+    let h = 0x811c9dc5;
+    const normalized = String(value || '').trim().toUpperCase();
+    for (let i = 0; i < normalized.length; i++) {
+      h ^= normalized.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
   }
 
   function generateLocalProductId() {
@@ -199,16 +208,19 @@
     const dot = document.getElementById('persistenceModeDot');
     const text = document.getElementById('persistenceModeText');
     const badge = document.getElementById('persistenceModeBadge');
+    const localNotice = document.getElementById('localStorageNoticeBanner');
     if (!dot || !text || !badge) return;
 
     if (state.apiAvailable) {
       dot.style.backgroundColor = '#21573B';
       text.textContent = 'API Local Ativa (Gravação Direta)';
       badge.className = 'inline-flex items-center gap-2 rounded-full bg-[#EDF5F0] border border-[#21573B]/20 px-3 py-1 text-[11px] font-medium text-[#21573B]';
+      if (localNotice) localNotice.classList.add('hidden');
     } else {
       dot.style.backgroundColor = '#745A2E';
-      text.textContent = 'Modo Navegador (LocalStorage)';
+      text.textContent = 'Modo Preview Local (LocalStorage)';
       badge.className = 'inline-flex items-center gap-2 rounded-full bg-[#F6F3EE] border border-[#745A2E]/25 px-3 py-1 text-[11px] font-medium text-[#745A2E]';
+      if (localNotice) localNotice.classList.remove('hidden');
     }
   }
 
@@ -313,8 +325,6 @@
       category: cleanCategory,
       metal: String(payload.metal || 'Ouro 18k (10 milésimos)').trim(),
       price: pricing.price,
-      installments: pricing.installments,
-      pix_discount_price: pricing.pix_discount_price,
       image: payload.imageDataUrl || payload.image || DEFAULT_IMAGE,
       description: String(payload.description || 'Acabamento de alta joalheria com banho nobre hipoalergênico.').trim(),
       specs: { ...DEFAULT_SPECS, ...(payload.specs || {}) },
@@ -380,9 +390,9 @@
     if (payload.price !== undefined) {
       const pricing = computePricing(payload.price);
       updated.price = pricing.price;
-      updated.pix_discount_price = pricing.pix_discount_price;
-      updated.installments = pricing.installments;
     }
+    delete updated.pix_discount_price;
+    delete updated.installments;
     if (payload.imageDataUrl) {
       updated.image = payload.imageDataUrl;
     } else if (payload.image) {
@@ -487,7 +497,9 @@
     const outOfStock = total - inStock;
     const totalValue = state.products.reduce((acc, p) => acc + Number(p.price || 0), 0);
     const avgTicket = total > 0 ? totalValue / total : 0;
-    const avgPix = avgTicket * 0.95;
+    const prices = state.products.map(p => Number(p.price || 0)).filter(n => Number.isFinite(n) && n > 0);
+    const minPrice = prices.length ? Math.min(...prices) : 0;
+    const maxPrice = prices.length ? Math.max(...prices) : 0;
 
     const counts = { brincos: 0, colares: 0, pulseiras: 0, aneis: 0 };
     state.products.forEach(p => {
@@ -502,14 +514,14 @@
     const elOutLabel = document.getElementById('kpiOutOfStockLabel');
     const elStockBar = document.getElementById('kpiStockProgressBar');
     const elAvgTicket = document.getElementById('kpiAverageTicket');
-    const elAvgPix = document.getElementById('kpiAveragePix');
+    const elPriceRange = document.getElementById('kpiPriceRange');
 
     if (elTotal) elTotal.textContent = String(total);
     if (elInStock) elInStock.textContent = String(inStock);
     if (elOutLabel) elOutLabel.textContent = `${outOfStock} ${outOfStock === 1 ? 'esgotada' : 'esgotadas'}`;
     if (elStockBar) elStockBar.style.width = total > 0 ? `${Math.round((inStock / total) * 100)}%` : '0%';
     if (elAvgTicket) elAvgTicket.textContent = formatBRL(avgTicket);
-    if (elAvgPix) elAvgPix.textContent = `Média Pix: ${formatBRL(avgPix)}`;
+    if (elPriceRange) elPriceRange.textContent = prices.length ? `${formatBRL(minPrice)} a ${formatBRL(maxPrice)}` : 'Sem peças';
 
     const elBrincos = document.getElementById('kpiCatBrincos');
     const elColares = document.getElementById('kpiCatColares');
@@ -545,7 +557,6 @@
       tbody.innerHTML = filtered.map(prod => {
         const refCode = formatRefCode(prod.id);
         const catLabel = CATEGORY_LABELS[(prod.category || '').toLowerCase()] || prod.category || 'Peça';
-        const pixPrice = prod.pix_discount_price || Number((Number(prod.price || 0) * 0.95).toFixed(2));
         const inStock = prod.in_stock !== false;
         const safeId = escapeHtml(prod.id);
         const safeName = escapeHtml(prod.name);
@@ -575,7 +586,6 @@
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap">
               <span class="font-serif text-base font-semibold text-[#1C1C19] block">${formatBRL(prod.price)}</span>
-              <span class="text-[11px] font-medium text-[#745A2E] block">Pix: ${formatBRL(pixPrice)}</span>
             </td>
             <td class="py-3.5 px-3">
               <button type="button" class="stock-pill ${inStock ? 'stock-pill-in' : 'stock-pill-out'}" data-action="toggle-stock" data-id="${safeId}" title="Clique para alternar disponibilidade">
@@ -602,7 +612,6 @@
       mobileList.innerHTML = filtered.map(prod => {
         const refCode = formatRefCode(prod.id);
         const catLabel = CATEGORY_LABELS[(prod.category || '').toLowerCase()] || prod.category || 'Peça';
-        const pixPrice = prod.pix_discount_price || Number((Number(prod.price || 0) * 0.95).toFixed(2));
         const inStock = prod.in_stock !== false;
         const safeId = escapeHtml(prod.id);
         const safeName = escapeHtml(prod.name);
@@ -628,7 +637,6 @@
             <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#1C1C19]/[0.06]">
               <div>
                 <span class="font-serif text-base font-semibold text-[#1C1C19] block">${formatBRL(prod.price)}</span>
-                <span class="text-[11px] font-medium text-[#745A2E] block">Pix: ${formatBRL(pixPrice)}</span>
               </div>
               <button type="button" class="stock-pill ${inStock ? 'stock-pill-in' : 'stock-pill-out'}" data-action="toggle-stock" data-id="${safeId}">
                 <span class="w-1.5 h-1.5 rounded-full ${inStock ? 'bg-[#21573B]' : 'bg-[#93000A]'}"></span>
@@ -734,11 +742,6 @@
     const description = (descEl && descEl.value.trim()) || 'Acabamento de alta joalheria com banho nobre hipoalergênico.';
     const imageSrc = state.pendingImageDataUrl || (urlEl && urlEl.value.trim()) || DEFAULT_IMAGE;
 
-    const livePix = document.getElementById('livePixPriceText');
-    const liveInst = document.getElementById('liveInstallmentsText');
-    if (livePix) livePix.textContent = formatBRL(pricing.pix_discount_price);
-    if (liveInst) liveInst.textContent = pricing.installments;
-
     const pImg = document.getElementById('previewImage');
     const pMetal = document.getElementById('previewMetalBadge');
     const pBadge = document.getElementById('previewEditorialBadge');
@@ -747,8 +750,6 @@
     const pName = document.getElementById('previewName');
     const pDesc = document.getElementById('previewDescription');
     const pPrice = document.getElementById('previewPrice');
-    const pPix = document.getElementById('previewPixPrice');
-    const pInst = document.getElementById('previewInstallments');
 
     if (pImg && pImg.getAttribute('src') !== imageSrc) {
       pImg.src = imageSrc;
@@ -777,8 +778,6 @@
     if (pName) pName.textContent = name;
     if (pDesc) pDesc.textContent = description;
     if (pPrice) pPrice.textContent = formatBRL(pricing.price);
-    if (pPix) pPix.textContent = `${formatBRL(pricing.pix_discount_price)} no Pix (5% OFF)`;
-    if (pInst) pInst.textContent = pricing.installments;
   }
 
   function showFormError(message) {
@@ -968,35 +967,52 @@
     showToast('Catálogo sincronizado com a base padrão.', 'success');
   }
 
-  function getConfiguredPin() {
+  function getConfiguredPinHash() {
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.pin);
-      if (stored && stored.trim()) return stored.trim().toUpperCase();
+      if (stored && stored.trim()) {
+        const clean = stored.trim();
+        return clean.startsWith('h:') ? clean.slice(2) : hashPinValue(clean);
+      }
     } catch (_) {}
-    return DEFAULT_PIN;
+    return DEFAULT_PIN_HASH;
+  }
+
+  function isSessionLocked() {
+    try {
+      return sessionStorage.getItem(STORAGE_KEYS.unlocked) !== '1';
+    } catch (_) {
+      return true;
+    }
   }
 
   function applyLockState() {
-    const isLocked = sessionStorage.getItem(STORAGE_KEYS.locked) === '1';
+    const isLocked = isSessionLocked();
     const overlay = document.getElementById('pinLockOverlay');
     const statusLabel = document.getElementById('pinStatusLabel');
     if (overlay) {
       overlay.classList.toggle('hidden', !isLocked);
+      overlay.setAttribute('aria-hidden', isLocked ? 'false' : 'true');
     }
     if (statusLabel) {
       statusLabel.textContent = isLocked ? 'Bloqueado' : 'Sessão Ativa';
     }
+    document.body.style.overflow = isLocked ? 'hidden' : '';
+    if (isLocked) {
+      const unlockInput = document.getElementById('fieldUnlockPin');
+      if (unlockInput) {
+        unlockInput.value = '';
+        setTimeout(() => unlockInput.focus(), 60);
+      }
+    }
   }
 
   function lockSession() {
-    sessionStorage.setItem(STORAGE_KEYS.locked, '1');
+    try {
+      sessionStorage.removeItem(STORAGE_KEYS.unlocked);
+    } catch (_) {}
     closeModals();
     applyLockState();
-    const unlockInput = document.getElementById('fieldUnlockPin');
-    if (unlockInput) {
-      unlockInput.value = '';
-      unlockInput.focus();
-    }
   }
 
   // ==========================================================================
@@ -1265,7 +1281,7 @@
         const pinInput = document.getElementById('fieldNewPin');
         const val = pinInput ? pinInput.value.trim().toUpperCase() : '';
         if (val.length >= 4) {
-          localStorage.setItem(STORAGE_KEYS.pin, val);
+          localStorage.setItem(STORAGE_KEYS.pin, 'h:' + hashPinValue(val));
           showToast('PIN de sessão atualizado com sucesso.', 'success');
           closeModals();
         } else {
@@ -1284,8 +1300,8 @@
         const input = document.getElementById('fieldUnlockPin');
         const err = document.getElementById('pinUnlockError');
         const entered = input ? input.value.trim().toUpperCase() : '';
-        if (entered === getConfiguredPin()) {
-          sessionStorage.removeItem(STORAGE_KEYS.locked);
+        if (entered && hashPinValue(entered) === getConfiguredPinHash()) {
+          sessionStorage.setItem(STORAGE_KEYS.unlocked, '1');
           if (err) err.classList.add('hidden');
           applyLockState();
           showToast('Sessão administrativa desbloqueada.', 'success');

@@ -26,24 +26,14 @@
     adminCatalogStorageKey: 'marcely_admin_catalog_v1',
     cartStorageKey: 'marcely_cart_v1',
     wishlistStorageKey: 'marcely_wishlist_v1',
-    freeShippingThreshold: 300.0,
-    defaultProductId: 'marcely_b69fa9a5a0ac',
-    pixDiscountRate: 0.05,
-    validCoupons: {
-      'MARCELY10': 0.10,
-      'DIAMON15': 0.15,
-      'PRIVE5': 0.05
-    }
+    defaultProductId: 'marcely_b69fa9a5a0ac'
   };
 
   // Global State
   const state = {
     products: [],
     cart: [],
-    wishlist: new Set(),
-    appliedCoupon: null,
-    pixTimerInterval: null,
-    pixTimeRemaining: 900
+    wishlist: new Set()
   };
 
   let revealObserver = null;
@@ -178,9 +168,6 @@
     const qty = Math.max(1, parseInt(customQty, 10) || 1);
     const refCode = product.id.replace('marcely_', 'M-').toUpperCase();
     const totalPrice = product.price * qty;
-    const pixPrice = product.pix_discount_price
-      ? product.pix_discount_price * qty
-      : totalPrice * (1 - CONFIG.pixDiscountRate);
 
     const lines = [
       'Ola Marcely! Estava no seu site e me interessei por esta joia:',
@@ -190,7 +177,7 @@
       isRing ? `- Tamanho/Aro: ${size}` : null,
       qty > 1 ? `- Quantidade: ${qty}` : null,
       `- Referencia: ${refCode}`,
-      `- Valor no site: ${formatBRL(totalPrice)} (ou ${formatBRL(pixPrice)} no Pix)`,
+      `- Valor no site: ${formatBRL(totalPrice)}`,
       '',
       'Gostaria de confirmar a disponibilidade e combinar o pedido com voce!'
     ].filter(Boolean);
@@ -232,9 +219,6 @@
     }
 
     const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const discount = state.appliedCoupon ? subtotal * state.appliedCoupon.rate : 0;
-    const finalTotal = Math.max(0, subtotal - discount);
-    const pixTotal = finalTotal * (1 - CONFIG.pixDiscountRate);
 
     const itemLines = state.cart.map((item, idx) => {
       const hasValidRingSize = item.size && item.size !== 'Padrao' && item.size !== 'Unico / Ajustavel';
@@ -247,9 +231,9 @@
       '',
       ...itemLines,
       '',
-      `*Total Estimado:* ${formatBRL(finalTotal)} (ou ${formatBRL(pixTotal)} com 5% OFF no Pix)`,
+      `*Total Estimado:* ${formatBRL(subtotal)}`,
       '',
-      'Poderia verificar a disponibilidade das pecas e me passar as opcoes de pagamento e entrega?'
+      'Poderia verificar a disponibilidade das pecas e combinar o atendimento comigo?'
     ];
 
     const url = buildWhatsAppUrl(messageLines.join('\n'));
@@ -376,6 +360,22 @@
       badge.textContent = count;
       badge.style.display = count > 0 ? 'flex' : 'none';
     });
+    updateFavoritesFilterUi();
+  }
+
+  function syncWishlistButtonVisual(btn, activeNow) {
+    if (!btn) return;
+    btn.classList.toggle('text-[#745A2E]', activeNow);
+    btn.setAttribute('aria-pressed', activeNow ? 'true' : 'false');
+    const svg = btn.querySelector('svg');
+    if (svg) {
+      svg.setAttribute('fill', activeNow ? '#745A2E' : 'none');
+      svg.setAttribute('stroke', activeNow ? '#745A2E' : 'currentColor');
+    }
+    const iconSpan = btn.querySelector('.material-symbols-outlined');
+    if (iconSpan) {
+      iconSpan.style.fontVariationSettings = activeNow ? "'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24" : "'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24";
+    }
   }
 
   // ==========================================================================
@@ -507,7 +507,6 @@
 
     const totalItems = state.cart.reduce((sum, item) => sum + item.quantity, 0);
     const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const pixTotal = subtotal * (1 - CONFIG.pixDiscountRate);
 
     if (totalItems > 0) {
       bar.classList.add('active');
@@ -520,7 +519,7 @@
 
       if (countEl) countEl.textContent = totalItems;
       if (summaryEl) summaryEl.textContent = 'Minha Selecao';
-      if (totalEl) totalEl.textContent = `${formatBRL(subtotal)} (${formatBRL(pixTotal)} no Pix)`;
+      if (totalEl) totalEl.textContent = formatBRL(subtotal);
     } else {
       bar.classList.remove('active');
       bar.style.display = 'none';
@@ -576,25 +575,25 @@
   }
 
   function toggleWishlist(productId) {
+    if (!productId) return;
     const isSaved = state.wishlist.has(productId);
     if (isSaved) {
       state.wishlist.delete(productId);
       showToast('Item removido dos favoritos.', 'info');
     } else {
       state.wishlist.add(productId);
-      showToast('Item salvo na sua lista de desejos.', 'success');
+      showToast('Item salvo nos seus favoritos.', 'success');
     }
     saveWishlistState();
 
     const activeNow = state.wishlist.has(productId);
     document.querySelectorAll(`[data-wishlist-id="${productId}"]`).forEach(btn => {
-      btn.classList.toggle('text-[#745A2E]', activeNow);
-      const svg = btn.querySelector('svg');
-      if (svg) {
-        svg.setAttribute('fill', activeNow ? '#745A2E' : 'none');
-        svg.setAttribute('stroke', activeNow ? '#745A2E' : 'currentColor');
-      }
+      syncWishlistButtonVisual(btn, activeNow);
     });
+
+    if (document.getElementById('catalogProductsGrid') && catalogState.onlyFavorites) {
+      renderCatalogGrid();
+    }
   }
 
   // ==========================================================================
@@ -626,12 +625,7 @@
     const emptyState = document.getElementById('cartDrawerEmpty');
     const footer = document.getElementById('cartDrawerFooter');
     const subtotalEl = document.getElementById('cartDrawerSubtotal');
-    const discountRow = document.getElementById('cartDrawerDiscountRow');
-    const discountEl = document.getElementById('cartDrawerDiscount');
     const totalEl = document.getElementById('cartDrawerTotal');
-    const pixTotalEl = document.getElementById('cartDrawerPixTotal');
-    const progressFill = document.getElementById('shippingProgressFill');
-    const progressText = document.getElementById('shippingProgressText');
 
     updateMobileSelectionBar();
 
@@ -641,8 +635,6 @@
       itemsContainer.innerHTML = '';
       if (emptyState) emptyState.style.display = 'flex';
       if (footer) footer.style.display = 'none';
-      if (progressFill) progressFill.style.width = '0%';
-      if (progressText) progressText.textContent = `Adicione R$ ${CONFIG.freeShippingThreshold.toFixed(2)} para Frete Cortesia`;
       return;
     }
 
@@ -650,24 +642,6 @@
     if (footer) footer.style.display = 'block';
 
     const subtotal = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    let discount = 0;
-    if (state.appliedCoupon) {
-      discount = subtotal * state.appliedCoupon.rate;
-    }
-    const finalTotal = Math.max(0, subtotal - discount);
-    const pixTotal = finalTotal * (1 - CONFIG.pixDiscountRate);
-
-    const remainingToFreeShipping = CONFIG.freeShippingThreshold - subtotal;
-    const progressPercent = Math.min(100, Math.round((subtotal / CONFIG.freeShippingThreshold) * 100));
-
-    if (progressFill) progressFill.style.width = `${progressPercent}%`;
-    if (progressText) {
-      if (remainingToFreeShipping <= 0) {
-        progressText.innerHTML = '<span class="text-[#745A2E] font-semibold">Sua selecao atingiu Frete Cortesia Oficial.</span>';
-      } else {
-        progressText.textContent = `Faltam ${formatBRL(remainingToFreeShipping)} para voce garantir Frete Cortesia`;
-      }
-    }
 
     itemsContainer.innerHTML = state.cart.map(item => {
       const showSize = item.size && item.size !== 'Padrao' && item.size !== 'Unico / Ajustavel';
@@ -700,67 +674,7 @@
     }).join('');
 
     if (subtotalEl) subtotalEl.textContent = formatBRL(subtotal);
-    if (discountRow && discountEl) {
-      if (discount > 0) {
-        discountRow.style.display = 'flex';
-        discountEl.textContent = `- ${formatBRL(discount)} (${state.appliedCoupon.code})`;
-      } else {
-        discountRow.style.display = 'none';
-      }
-    }
-    if (totalEl) totalEl.textContent = formatBRL(finalTotal);
-    if (pixTotalEl) pixTotalEl.textContent = formatBRL(pixTotal);
-  }
-
-  function applyCoupon() {
-    const input = document.getElementById('cartCouponInput');
-    if (!input) return;
-    const code = input.value.trim().toUpperCase();
-    if (!code) return;
-
-    if (CONFIG.validCoupons[code]) {
-      state.appliedCoupon = {
-        code: code,
-        rate: CONFIG.validCoupons[code]
-      };
-      showToast(`Cupom ${code} aplicado na Minha Selecao!`, 'success');
-      renderCartDrawer();
-    } else {
-      showToast('Cupom invalido ou expirado.', 'info');
-    }
-  }
-
-  // ==========================================================================
-  // LEGACY PIX HOOKS REDIRECTED TO WHATSAPP FUNNEL
-  // ==========================================================================
-  function openPixCheckout() {
-    sendSelectionToWhatsApp();
-  }
-
-  function closePixModal() {
-    const modal = document.getElementById('pixModal');
-    if (modal) {
-      modal.classList.remove('active');
-      document.body.style.overflow = '';
-    }
-    if (state.pixTimerInterval) clearInterval(state.pixTimerInterval);
-  }
-
-  function copyPixCode() {
-    const input = document.getElementById('pixCopiaEColaInput');
-    if (!input) return;
-    input.select();
-    input.setSelectionRange(0, 99999);
-    navigator.clipboard.writeText(input.value).then(() => {
-      showToast('Chave Pix copiada!', 'success');
-    }).catch(() => {
-      showToast('Codigo copiado.', 'info');
-    });
-  }
-
-  function confirmPixPayment() {
-    closePixModal();
-    sendSelectionToWhatsApp();
+    if (totalEl) totalEl.textContent = formatBRL(subtotal);
   }
 
   // ==========================================================================
@@ -952,25 +866,25 @@
     }
   }
 
-  function buildProductCardHtml(prod) {
+  function buildProductCardHtml(prod, eager = false) {
     const isGold = (prod.metal || '').toLowerCase().includes('ouro');
     const badgeClass = isGold ? 'badge-gold' : 'badge-rhodium';
-    const badgeLabel = isGold ? 'Ouro 18k' : 'Rodio Nobre';
+    const badgeLabel = isGold ? 'Ouro 18k' : 'Ródio Nobre';
     const isOutOfStock = prod.in_stock === false;
-    const pixValue = prod.pix_discount_price || (prod.price * (1 - CONFIG.pixDiscountRate));
     const isWishlisted = state.wishlist.has(prod.id);
+    const loadingAttr = eager ? 'loading="eager" decoding="async"' : 'loading="lazy" decoding="async"';
 
     return `
       <div class="group flex flex-col bg-white p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#1C1C19]/[0.06] shadow-[0_8px_24px_-12px_rgba(28,28,25,0.06)] hover:shadow-[0_14px_32px_-12px_rgba(28,28,25,0.1)] transition-all duration-300 relative reveal-up">
         <div class="relative aspect-square w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[#F6F3EE] mb-2.5 sm:mb-3.5">
           <a href="produto.html?id=${prod.id}" class="block w-full h-full">
-            <img src="${prod.image}" alt="${prod.name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${isOutOfStock ? 'opacity-70 grayscale-[20%]' : ''}">
+            <img src="${prod.image}" alt="${prod.name}" ${loadingAttr} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${isOutOfStock ? 'opacity-70 grayscale-[20%]' : ''}">
           </a>
           <div class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 pointer-events-none flex flex-col items-start gap-1.5">
             <span class="${badgeClass}">${badgeLabel}</span>
             ${isOutOfStock ? '<span class="badge-out-of-stock">Esgotado</span>' : ''}
           </div>
-          <button type="button" class="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-[#1C1C19] hover:text-[#745A2E] shadow-sm transition-colors" onclick="window.MarcelyApp.toggleWishlist('${prod.id}')" data-wishlist-id="${prod.id}" aria-label="Favoritar ${prod.name}" title="Favoritar">
+          <button type="button" class="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center ${isWishlisted ? 'text-[#745A2E]' : 'text-[#1C1C19]'} hover:text-[#745A2E] shadow-sm transition-colors" onclick="window.MarcelyApp.toggleWishlist('${prod.id}')" data-wishlist-id="${prod.id}" aria-pressed="${isWishlisted ? 'true' : 'false'}" aria-label="Favoritar ${prod.name}" title="Favoritar">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="${isWishlisted ? '#745A2E' : 'none'}" stroke="${isWishlisted ? '#745A2E' : 'currentColor'}" stroke-width="1.75"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
         </div>
@@ -983,7 +897,7 @@
             </h3>
             <div class="mt-1.5">
               <span class="font-serif text-[15px] sm:text-lg font-semibold text-[#1C1C19]">${formatBRL(prod.price)}</span>
-              <span class="block font-sans text-[11px] text-[#745A2E] font-medium">${isOutOfStock ? 'Indisponivel no momento' : formatBRL(pixValue) + ' no Pix'}</span>
+              ${isOutOfStock ? '<span class="block font-sans text-[11px] text-[#787571] font-medium">Indisponível no momento</span>' : ''}
             </div>
           </div>
 
@@ -1022,7 +936,7 @@
 
     const available = state.products.filter(p => p.in_stock !== false);
     const showcaseItems = (available.length > 0 ? available : state.products).slice(0, 8);
-    featuredGrid.innerHTML = showcaseItems.map(prod => buildProductCardHtml(prod)).join('');
+    featuredGrid.innerHTML = showcaseItems.map(prod => buildProductCardHtml(prod, true)).join('');
     initScrollReveal();
   }
 
@@ -1032,11 +946,46 @@
   const catalogState = {
     activeCategory: 'all',
     activeMetal: 'all',
+    onlyFavorites: false,
     searchQuery: '',
     sortBy: 'featured',
     currentPage: 1,
     itemsPerPage: 60
   };
+
+  function updateFavoritesFilterUi() {
+    const favBtn = document.getElementById('favoritesFilterBtn');
+    const favCount = document.getElementById('favoritesFilterCount');
+    if (favCount) {
+      favCount.textContent = String(state.wishlist.size);
+    }
+    if (favBtn) {
+      const active = Boolean(catalogState.onlyFavorites);
+      favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      favBtn.classList.toggle('bg-[#745A2E]', active);
+      favBtn.classList.toggle('text-white', active);
+      favBtn.classList.toggle('border-[#745A2E]', active);
+      favBtn.classList.toggle('bg-surface-container-lowest', !active);
+      favBtn.classList.toggle('text-[#1C1C19]', !active);
+      favBtn.classList.toggle('border-[#1C1C19]/[0.12]', !active);
+      const heartSvg = favBtn.querySelector('svg');
+      if (heartSvg) {
+        heartSvg.setAttribute('fill', active ? 'currentColor' : 'none');
+      }
+    }
+  }
+
+  function syncFavoritesUrlParam() {
+    try {
+      const url = new URL(window.location.href);
+      if (catalogState.onlyFavorites) {
+        url.searchParams.set('favoritos', '1');
+      } else {
+        url.searchParams.delete('favoritos');
+      }
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    } catch (_) {}
+  }
 
   function initCatalogPage() {
     updateDynamicCatalogCounts();
@@ -1053,9 +1002,11 @@
     const urlCat = getUrlParam('cat');
     const urlMetal = getUrlParam('metal');
     const urlSearch = getUrlParam('q');
+    const urlFav = getUrlParam('favoritos');
 
     catalogState.activeCategory = urlCat ? urlCat.toLowerCase() : 'all';
     catalogState.activeMetal = urlMetal ? urlMetal.toLowerCase() : 'all';
+    catalogState.onlyFavorites = urlFav === '1' || urlFav === 'true';
     catalogState.searchQuery = urlSearch ? urlSearch.trim().toLowerCase() : '';
     catalogState.currentPage = 1;
 
@@ -1079,6 +1030,7 @@
       searchInput.value = urlSearch || '';
     }
 
+    updateFavoritesFilterUi();
     setupCatalogEventListeners();
     renderCatalogGrid();
   }
@@ -1086,8 +1038,10 @@
   function setupCatalogEventListeners() {
     const categoryButtons = document.querySelectorAll('.filter-category');
     categoryButtons.forEach(btn => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
       btn.addEventListener('click', () => {
-        categoryButtons.forEach(b => {
+        document.querySelectorAll('.filter-category').forEach(b => {
           b.classList.remove('bg-primary', 'text-on-primary', 'bg-[#000000]', 'text-white', 'active');
           b.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
         });
@@ -1100,8 +1054,21 @@
       });
     });
 
+    const favBtn = document.getElementById('favoritesFilterBtn');
+    if (favBtn && favBtn.dataset.bound !== 'true') {
+      favBtn.dataset.bound = 'true';
+      favBtn.addEventListener('click', () => {
+        catalogState.onlyFavorites = !catalogState.onlyFavorites;
+        catalogState.currentPage = 1;
+        updateFavoritesFilterUi();
+        syncFavoritesUrlParam();
+        renderCatalogGrid();
+      });
+    }
+
     const metalSelect = document.getElementById('catalogMetalFilter');
-    if (metalSelect) {
+    if (metalSelect && metalSelect.dataset.bound !== 'true') {
+      metalSelect.dataset.bound = 'true';
       metalSelect.addEventListener('change', (e) => {
         catalogState.activeMetal = e.target.value;
         catalogState.currentPage = 1;
@@ -1110,7 +1077,8 @@
     }
 
     const sortSelect = document.getElementById('catalogSortSelect');
-    if (sortSelect) {
+    if (sortSelect && sortSelect.dataset.bound !== 'true') {
+      sortSelect.dataset.bound = 'true';
       sortSelect.addEventListener('change', (e) => {
         catalogState.sortBy = e.target.value;
         renderCatalogGrid();
@@ -1118,7 +1086,8 @@
     }
 
     const searchInput = document.getElementById('catalogSearchInput');
-    if (searchInput) {
+    if (searchInput && searchInput.dataset.bound !== 'true') {
+      searchInput.dataset.bound = 'true';
       searchInput.addEventListener('input', debounce((e) => {
         catalogState.searchQuery = e.target.value.trim().toLowerCase();
         catalogState.currentPage = 1;
@@ -1127,7 +1096,8 @@
     }
 
     const loadMoreBtn = document.getElementById('catalogLoadMoreBtn');
-    if (loadMoreBtn) {
+    if (loadMoreBtn && loadMoreBtn.dataset.bound !== 'true') {
+      loadMoreBtn.dataset.bound = 'true';
       loadMoreBtn.addEventListener('click', () => {
         catalogState.currentPage++;
         renderCatalogGrid(true);
@@ -1142,6 +1112,9 @@
     if (!grid) return;
 
     const filtered = state.products.filter(item => {
+      if (catalogState.onlyFavorites && !state.wishlist.has(item.id)) {
+        return false;
+      }
       if (catalogState.activeCategory !== 'all' && catalogState.activeCategory !== 'diamon') {
         if ((item.category || '').toLowerCase() !== catalogState.activeCategory) return false;
       }
@@ -1171,25 +1144,44 @@
     const itemsToDisplay = filtered.slice(0, catalogState.currentPage * catalogState.itemsPerPage);
 
     if (counterEl) {
-      counterEl.textContent = `Exibindo ${itemsToDisplay.length} de ${filtered.length} joias`;
+      if (catalogState.onlyFavorites) {
+        counterEl.textContent = `Meus Favoritos: exibindo ${itemsToDisplay.length} de ${filtered.length} ${filtered.length === 1 ? 'peça salva' : 'peças salvas'}`;
+      } else {
+        counterEl.textContent = `Exibindo ${itemsToDisplay.length} de ${filtered.length} joias`;
+      }
     }
 
     if (filtered.length === 0) {
-      grid.innerHTML = `
-        <div class="col-span-full py-16 text-center bg-white rounded-3xl border border-[#1C1C19]/[0.06] px-6">
-          <p class="font-serif text-xl text-[#1C1C19]">Nenhuma joia encontrada com esses filtros.</p>
-          <p class="text-sm text-[#787571] mt-2">Experimente buscar por outros termos ou falar diretamente com a Marcely no WhatsApp.</p>
-          <div class="flex flex-wrap justify-center gap-3 mt-6">
-            <button type="button" class="btn-luxury-outline" onclick="window.MarcelyApp.resetCatalogFilters()">Redefinir Filtros</button>
-            <button type="button" class="btn-whatsapp-primary" onclick="window.MarcelyApp.openWhatsAppConcierge()">Consultar no WhatsApp</button>
+      if (catalogState.onlyFavorites) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center bg-white rounded-3xl border border-[#1C1C19]/[0.06] px-6 max-w-xl mx-auto">
+            <div class="w-14 h-14 rounded-full bg-[#F6F3EE] text-[#745A2E] mx-auto mb-4 flex items-center justify-center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </div>
+            <p class="font-serif text-xl text-[#1C1C19]">${state.wishlist.size === 0 ? 'Você ainda não salvou peças nos favoritos.' : 'Nenhum favorito corresponde aos filtros selecionados.'}</p>
+            <p class="text-sm text-[#787571] mt-2 leading-relaxed">${state.wishlist.size === 0 ? 'Toque no ícone de coração em qualquer peça do catálogo para guardar suas escolhas e comparar com calma.' : 'Limpe os filtros ativos ou explore todas as peças disponíveis no acervo.'}</p>
+            <div class="flex flex-wrap justify-center gap-3 mt-6">
+              <button type="button" class="btn-whatsapp-primary px-6 min-h-[44px] rounded-full text-xs font-semibold uppercase tracking-wider" onclick="window.MarcelyApp.resetCatalogFilters()">Ver Catálogo Completo</button>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      } else {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center bg-white rounded-3xl border border-[#1C1C19]/[0.06] px-6">
+            <p class="font-serif text-xl text-[#1C1C19]">Nenhuma joia encontrada com esses filtros.</p>
+            <p class="text-sm text-[#787571] mt-2">Experimente buscar por outros termos ou falar diretamente com a Marcely no WhatsApp.</p>
+            <div class="flex flex-wrap justify-center gap-3 mt-6">
+              <button type="button" class="btn-luxury-outline" onclick="window.MarcelyApp.resetCatalogFilters()">Redefinir Filtros</button>
+              <button type="button" class="btn-whatsapp-primary" onclick="window.MarcelyApp.openWhatsAppConcierge()">Consultar no WhatsApp</button>
+            </div>
+          </div>
+        `;
+      }
       if (loadMoreContainer) loadMoreContainer.style.display = 'none';
       return;
     }
 
-    grid.innerHTML = itemsToDisplay.map(prod => buildProductCardHtml(prod)).join('');
+    grid.innerHTML = itemsToDisplay.map((prod, idx) => buildProductCardHtml(prod, idx < 8)).join('');
     initScrollReveal();
 
     if (loadMoreContainer) {
@@ -1200,6 +1192,7 @@
   function resetCatalogFilters() {
     catalogState.activeCategory = 'all';
     catalogState.activeMetal = 'all';
+    catalogState.onlyFavorites = false;
     catalogState.searchQuery = '';
     catalogState.currentPage = 1;
 
@@ -1220,6 +1213,8 @@
       }
     });
 
+    updateFavoritesFilterUi();
+    syncFavoritesUrlParam();
     renderCatalogGrid();
   }
 
@@ -1306,6 +1301,14 @@
       mainImg.alt = p.name;
     }
 
+    // Sync PDP Wishlist Button (#detailWishlistBtn)
+    const detailWishlistBtn = document.getElementById('detailWishlistBtn');
+    if (detailWishlistBtn) {
+      detailWishlistBtn.dataset.wishlistId = p.id;
+      detailWishlistBtn.setAttribute('aria-label', `Favoritar ${p.name}`);
+      syncWishlistButtonVisual(detailWishlistBtn, state.wishlist.has(p.id));
+    }
+
     // Single-Photo Guard: Hide & purge extra thumbnails when product only has 1 real studio photo
     const thumbsContainer = document.getElementById('detailThumbnailsContainer');
     const extraImages = (Array.isArray(p.images) && p.images.length > 1) ? p.images : [];
@@ -1366,7 +1369,7 @@
         </div>
         <div class="py-2.5 flex justify-between gap-4">
           <span class="text-[#787571]">Garantia</span>
-          <span class="font-semibold text-[#745A2E] text-right">Garantia Oficial Veridiana Semijoias</span>
+          <span class="font-semibold text-[#745A2E] text-right">${specs.garantia || 'Garantia Oficial Veridiana'}</span>
         </div>
       `;
     }
@@ -1379,28 +1382,12 @@
     const p = productDetailState.product;
     if (!p) return;
 
-    let basePrice = p.price;
-    const selMetalLower = (productDetailState.selectedMetal || '').toLowerCase();
-    const prodMetalLower = (p.metal || '').toLowerCase();
-    if ((selMetalLower.includes('ródio') || selMetalLower.includes('rodio')) &&
-        !prodMetalLower.includes('ródio') && !prodMetalLower.includes('rodio')) {
-      basePrice = Math.round(basePrice * 0.96);
-    }
-
+    const basePrice = Number(p.price) || 0;
     const priceEl = document.getElementById('detailPrice');
-    const pixPriceEl = document.getElementById('detailPixPrice');
-    const installmentsEl = document.getElementById('detailInstallments');
     const mobilePdpPrice = document.getElementById('mobilePdpPrice');
-    const mobilePdpPixPrice = document.getElementById('mobilePdpPixPrice');
-
-    const pixPrice = basePrice * (1 - CONFIG.pixDiscountRate);
-    const installmentValue = (basePrice / 6).toFixed(2).replace('.', ',');
 
     if (priceEl) priceEl.textContent = formatBRL(basePrice);
-    if (pixPriceEl) pixPriceEl.textContent = formatBRL(pixPrice);
-    if (installmentsEl) installmentsEl.textContent = `ou 6x de R$ ${installmentValue} sem juros`;
     if (mobilePdpPrice) mobilePdpPrice.textContent = formatBRL(basePrice);
-    if (mobilePdpPixPrice) mobilePdpPixPrice.textContent = `${formatBRL(pixPrice)} no Pix`;
   }
 
   function setupMetalSelector() {
@@ -1475,7 +1462,7 @@
       .filter(p => p.id !== currentProduct.id && p.category !== currentProduct.category)
       .slice(0, 4);
 
-    container.innerHTML = related.map(prod => buildProductCardHtml(prod)).join('');
+    container.innerHTML = related.map(prod => buildProductCardHtml(prod, true)).join('');
     initScrollReveal();
   }
 
@@ -1573,8 +1560,10 @@
         );
       }
     },
-    buyNowPixFromDetail: function () {
-      openWhatsAppFromDetail();
+    getCurrentDetailProductId: function () {
+      return (productDetailState.product && productDetailState.product.id)
+        || getUrlParam('id')
+        || CONFIG.defaultProductId;
     },
     openWhatsAppForProduct: openWhatsAppForProduct,
     openWhatsAppFromDetail: openWhatsAppFromDetail,
@@ -1591,11 +1580,6 @@
     toggleWishlist: toggleWishlist,
     openCart: openCart,
     closeCart: closeCart,
-    applyCoupon: applyCoupon,
-    openPixCheckout: openPixCheckout,
-    closePixModal: closePixModal,
-    copyPixCode: copyPixCode,
-    confirmPixPayment: confirmPixPayment,
     changeProductImage: changeProductImage,
     resetCatalogFilters: resetCatalogFilters,
     initScrollReveal: initScrollReveal,
@@ -1968,7 +1952,6 @@
       if (e.key === 'Escape') {
         closeCart();
         closeMobileMenu();
-        closePixModal();
       }
     });
 
@@ -1976,12 +1959,6 @@
     if (cartDrawer) {
       const backdrop = cartDrawer.querySelector('.drawer-backdrop');
       if (backdrop) backdrop.addEventListener('click', closeCart);
-    }
-
-    const pixModal = document.getElementById('pixModal');
-    if (pixModal) {
-      const backdrop = pixModal.querySelector('.modal-backdrop');
-      if (backdrop) backdrop.addEventListener('click', closePixModal);
     }
   });
 

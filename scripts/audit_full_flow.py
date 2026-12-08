@@ -139,15 +139,12 @@ async def run_full_audit():
         await test_page.screenshot(path=shot_drawer)
         print(f"  -> Screenshot Gaveta Minha Selecao salvo: {shot_drawer}", flush=True)
 
-        # 5. Apply Coupon MARCELY10
+        # 5. Verify Coupon & Free Shipping are completely purged
         coupon_input = await test_page.query_selector("#cartCouponInput")
         if coupon_input:
-            await test_page.fill("#cartCouponInput", "MARCELY10")
-            apply_coupon_btn = await test_page.query_selector("button:has-text('Aplicar')")
-            if apply_coupon_btn:
-                await apply_coupon_btn.click()
-                await test_page.wait_for_timeout(400)
-                print("  -> Cupom MARCELY10 aplicado na Minha Selecao.", flush=True)
+            console_errors.append("FALHA: #cartCouponInput ainda presente no DOM")
+        else:
+            print("  -> Expurgo de cupom confirmado (#cartCouponInput ausente).", flush=True)
 
         # 6. Trigger WhatsApp Selection Checkout from Drawer
         await test_page.evaluate("() => window.MarcelyApp.sendSelectionToWhatsApp()")
@@ -156,6 +153,8 @@ async def run_full_audit():
         if len(opened) >= 2 and "wa.me/" in opened[-1]:
             decoded_sel = urllib.parse.unquote(opened[-1].split("text=")[-1])
             print(f"  -> Link WhatsApp Minha Selecao gerado com sucesso ({len(decoded_sel)} chars).", flush=True)
+            if "5% OFF" in decoded_sel or "Pix" in decoded_sel or "cupom" in decoded_sel.lower():
+                console_errors.append(f"FALHA: Mensagem WhatsApp contem termos proibidos: {decoded_sel}")
         else:
             console_errors.append("FALHA: sendSelectionToWhatsApp nao gerou link wa.me")
 

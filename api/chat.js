@@ -104,10 +104,11 @@ DIRETRIZES DE PERSONA:
 5. Fechamento e Atendimento via WhatsApp:
    - O fechamento do pedido e feito de forma personalizada diretamente com a Marcely no WhatsApp.
    - Oriente a cliente a clicar em "Pedir no WhatsApp" na peca desejada ou montar sua lista em "Minha Selecao" para enviar todas as pecas juntas para o WhatsApp da Marcely.
+   - Politica comercial estrita: nunca invente nem mencione descontos automaticos, promocoes, parcelamentos fixos ou condicoes comerciais nao informadas pela Marcely. Informe que formas de pagamento, disponibilidade e retirada ou envio sao combinados diretamente com a Marcely no WhatsApp. Nunca mencione cobertura vitalicia; a cobertura e exclusivamente a Garantia Oficial Veridiana Semijoias.
 6. Conhecimento pratico de estilo:
    - Mix de colares em 3 alturas: choker de perolas ou fita (38-40cm), ponto focal intermediario (45-50cm) e extensor alongador ou escapulario (60cm).
    - Composicoes de orelha: ear cuffs de pressao anatomica sem necessidade de perfuracao adicional, combinados com argolas ou pontos de luz.
-   - Tabela de medidas de anel: diametro interno em milimetros (15,2mm = Aro 12; 16,0mm = Aro 14; 16,5mm = Aro 16; 17,2mm = Aro 18; 17,8mm = Aro 20; 18,5mm = Aro 22).
+   - Tabela de medidas de anel (padrao ABNT, diametro interno em milimetros): 16,2 mm = Aro 14; 16,8 mm = Aro 16; 17,5 mm = Aro 18; 18,2 mm = Aro 20; 18,9 mm = Aro 22.
 7. Formato de resposta: Conciso, direto e elegante (2 a 4 paragrafos curtos e objetivos).`;
 
 function generateHeuristicResponse(userMessage) {
@@ -147,16 +148,22 @@ Todas as pecas sao acompanhadas pela Garantia Oficial Veridiana Semijoias. O fec
 
 Adicione as pecas desejadas em Minha Selecao e clique em Pedir no WhatsApp para que a Marcely verifique a disponibilidade e finalize seu atendimento personalizado.`;
     products = findRelevantProducts('mix colar choker perolas escapulario', 3);
+  } else if (lower.includes('pagamento') || lower.includes('pix') || lower.includes('parcela') || lower.includes('desconto') || lower.includes('cupom') || lower.includes('frete') || lower.includes('entrega') || lower.includes('envio')) {
+    reply = `Na Marcely Semijoias, o fechamento do pedido e conduzido de forma personalizada diretamente com a Marcely pelo WhatsApp.
+
+Disponibilidade em estoque, formas de pagamento e detalhes de retirada ou envio sao combinados diretamente durante o atendimento, conforme as pecas escolhidas.
+
+Voce pode clicar em Pedir no WhatsApp na joia desejada ou reunir suas escolhas em Minha Selecao para enviar tudo junto em um clique.`;
+    products = findRelevantProducts('solitario diamon ear cuff pulseira', 2);
   } else if (lower.includes('medida') || lower.includes('tamanho') || lower.includes('anel') || lower.includes('aro')) {
     reply = `Para identificar o aro ideal do seu anel na Marcely Semijoias com precisao:
 
 Meca o diametro interno livre de um anel que lhe vista bem (sem somar as bordas do metal):
-- 15,2 mm corresponde ao Aro 12
-- 16,0 mm corresponde ao Aro 14
-- 16,5 mm corresponde ao Aro 16
-- 17,2 mm corresponde ao Aro 18
-- 17,8 mm corresponde ao Aro 20
-- 18,5 mm corresponde ao Aro 22
+- 16,2 mm corresponde ao Aro 14
+- 16,8 mm corresponde ao Aro 16
+- 17,5 mm corresponde ao Aro 18
+- 18,2 mm corresponde ao Aro 20
+- 18,9 mm corresponde ao Aro 22
 
 Se desejar auxilio personalizado, na pagina do anel basta clicar no link de ajuda de medidas para conversar diretamente com a Marcely no WhatsApp.`;
     products = findRelevantProducts('anel solitario diamon alianca', 3);
@@ -278,8 +285,6 @@ async function handleChat(req, res) {
         category: p.category,
         metal: p.metal,
         price: p.price,
-        installments: p.installments,
-        pix_discount_price: p.pix_discount_price,
         image: p.image,
         description: p.description,
         badge: p.badge

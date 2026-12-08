@@ -192,8 +192,12 @@ def main():
             p5 = OUT_DIR / "05_desktop_catalogo_rodio.png"
             page.screenshot(path=str(p5))
 
-            # Admin Console
+            # Admin Console (starts locked by default; unlock via session PIN)
             page.goto(f"{base_url}/admin.html", wait_until="networkidle")
+            page.wait_for_selector("#pinLockOverlay:not(.hidden)", timeout=5000)
+            page.fill("#fieldUnlockPin", "MARCELY2026")
+            page.click("#pinUnlockForm button[type='submit']")
+            page.wait_for_selector("#pinLockOverlay.hidden", timeout=5000)
             page.wait_for_function(
                 "() => Number(document.getElementById('kpiTotalProducts')?.textContent || '0') >= 58",
                 timeout=10000,

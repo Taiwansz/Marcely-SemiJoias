@@ -152,7 +152,7 @@ async function runTests() {
     allPassed = false;
   }
 
-  // 10. CRUD CREATE: POST /api/products (com upload base64 + calculo automatico Pix 5% OFF)
+  // 10. CRUD CREATE: POST /api/products (com upload base64, preco fiel sem Pix/parcelas ficticias e Garantia Oficial Veridiana)
   try {
     const res = await fetch(`${baseUrl}/api/products`, {
       method: 'POST',
@@ -172,27 +172,27 @@ async function runTests() {
     createdProductId = prod.id || null;
     createdImagePath = prod.image ? path.join(ROOT_DIR, 'site', prod.image) : null;
 
-    const expectedPix = Number((320 * 0.95).toFixed(2));
-    const expectedInst = '6x de R$ ' + (320 / 6).toFixed(2) + ' sem juros';
     const imageExists = createdImagePath ? fs.existsSync(createdImagePath) : false;
 
     const ok = (
       res.status === 201 &&
       data.success === true &&
       /^marcely_[a-f0-9]{12}$/.test(prod.id || '') &&
-      prod.pix_discount_price === expectedPix &&
-      prod.installments === expectedInst &&
+      prod.price === 320 &&
+      prod.pix_discount_price === undefined &&
+      prod.installments === undefined &&
+      prod.specs && prod.specs.garantia === 'Garantia Oficial Veridiana' &&
       prod.in_stock === true &&
       imageExists
     );
-    console.log(`[TEST 10] POST /api/products -> Status ${res.status}, ID=${prod.id}, Pix=${prod.pix_discount_price}, ImgSaved=${imageExists}:`, ok ? 'OK' : 'FAIL');
+    console.log(`[TEST 10] POST /api/products -> Status ${res.status}, ID=${prod.id}, Price=${prod.price}, ImgSaved=${imageExists}:`, ok ? 'OK' : 'FAIL');
     if (!ok) allPassed = false;
   } catch (e) {
     console.error(`[TEST 10] Falha:`, e.message);
     allPassed = false;
   }
 
-  // 11. CRUD UPDATE: PUT /api/products/:id (edita nome, preco, in_stock=false e recalcula Pix)
+  // 11. CRUD UPDATE: PUT /api/products/:id (edita nome, preco, in_stock=false sem campos ficticios)
   try {
     if (!createdProductId) throw new Error('Produto do TEST 10 nao foi criado.');
     const res = await fetch(`${baseUrl}/api/products/${createdProductId}`, {
@@ -210,19 +210,19 @@ async function runTests() {
     const verifyRes = await fetch(`${baseUrl}/api/products/${createdProductId}`);
     const verified = await verifyRes.json();
 
-    const expectedPix = Number((450 * 0.95).toFixed(2));
     const ok = (
       res.status === 200 &&
       data.success === true &&
       prod.name === 'Brinco Teste Auditoria Editado' &&
       prod.price === 450 &&
-      prod.pix_discount_price === expectedPix &&
+      prod.pix_discount_price === undefined &&
+      prod.installments === undefined &&
       prod.in_stock === false &&
       verifyRes.status === 200 &&
       verified.in_stock === false &&
       verified.price === 450
     );
-    console.log(`[TEST 11] PUT /api/products/${createdProductId} -> Status ${res.status}, Price=${prod.price}, Pix=${prod.pix_discount_price}, in_stock=${prod.in_stock}:`, ok ? 'OK' : 'FAIL');
+    console.log(`[TEST 11] PUT /api/products/${createdProductId} -> Status ${res.status}, Price=${prod.price}, in_stock=${prod.in_stock}:`, ok ? 'OK' : 'FAIL');
     if (!ok) allPassed = false;
   } catch (e) {
     console.error(`[TEST 11] Falha:`, e.message);
@@ -305,10 +305,42 @@ async function runTests() {
     allPassed = false;
   }
 
+  // 14. Paridade de catalogos JSON + Concierge sem termos banidos + Tabela ABNT unificada
+  try {
+    const siteRaw = fs.readFileSync(SITE_PRODUCTS_PATH, 'utf-8');
+    const apiRaw = fs.readFileSync(API_CATALOG_PATH, 'utf-8');
+    const catalogsIdentical = siteRaw === apiRaw;
+    const items = JSON.parse(siteRaw);
+    const noLegacyFields = items.every(p => p.installments === undefined && p.pix_discount_price === undefined && p.specs && p.specs.garantia === 'Garantia Oficial Veridiana');
+
+    const resPay = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Voces tem cupom de desconto, frete gratis ou 5% OFF no Pix?' })
+    });
+    const payData = await resPay.json();
+    const bannedInPay = /(MARCELY10|DIAMON15|PRIVE5|5%\s*OFF|frete\s*gr[aá]tis|6x|sem juros|garantia vital[ií]cia)/i.test(payData.reply || '');
+
+    const resRing = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Qual a tabela de medidas de aro do anel?' })
+    });
+    const ringData = await resRing.json();
+    const abntUnified = /16,2\s*mm/.test(ringData.reply || '') && /16,8\s*mm/.test(ringData.reply || '') && /17,5\s*mm/.test(ringData.reply || '');
+
+    const ok = catalogsIdentical && noLegacyFields && !bannedInPay && abntUnified;
+    console.log(`[TEST 14] Catalog Sync, Chat Policy & ABNT Ring Sizes -> identical=${catalogsIdentical}, clean=${noLegacyFields}, noBanned=${!bannedInPay}, abnt=${abntUnified}:`, ok ? 'OK' : 'FAIL');
+    if (!ok) allPassed = false;
+  } catch (e) {
+    console.error(`[TEST 14] Falha:`, e.message);
+    allPassed = false;
+  }
+
   server.close(() => {
     console.log(`[TEST SUITE] Servidor finalizado com sucesso.`);
     if (allPassed) {
-      console.log(`[TEST VERDICT] TODOS OS 13 TESTES PASSARAM COM SUCESSO ABSOLUTO.`);
+      console.log(`[TEST VERDICT] TODOS OS 14 TESTES PASSARAM COM SUCESSO ABSOLUTO.`);
       process.exit(0);
     } else {
       console.error(`[TEST VERDICT] HOUVE FALHA EM UM OU MAIS TESTES.`);

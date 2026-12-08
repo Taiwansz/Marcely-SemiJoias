@@ -455,12 +455,6 @@
   color: var(--concierge-obsidian);
 }
 
-.concierge-product-pix {
-  font-size: 0.72rem;
-  color: #745A2E;
-  font-weight: 500;
-}
-
 .concierge-product-actions {
   display: flex;
   gap: 6px;

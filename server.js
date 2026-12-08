@@ -7,7 +7,7 @@
  *   GET    /api/products     -> Catalogo completo com filtros (category, metal, maxPrice, search, inStock, limit)
  *   GET    /api/products/:id -> Detalhes de peca especifica
  *   POST   /api/products     -> Cadastra nova peca no catalogo (com suporte a upload base64)
- *   PUT    /api/products/:id -> Edita peca existente e recalcula Pix / parcelas
+ *   PUT    /api/products/:id -> Edita peca existente no catalogo
  *   DELETE /api/products/:id -> Retira peca do catalogo
  *   GET    /api/health       -> Health check de infraestrutura
  */
@@ -41,7 +41,7 @@ const DEFAULT_SPECS = {
   banho: '10 milésimos de Ouro 18k ou Ródio Nobre',
   verniz: 'Nano-cerâmico hipoalergênico (German Tech)',
   pedras: 'Zircônias 5A Lapidação Brilhante Suíça / Pérolas Naturais',
-  garantia: 'Garantia Vitalícia no Banho e Certificado de Autenticidade',
+  garantia: 'Garantia Oficial Veridiana',
   niquel: '100% Livre de Níquel e Metais Pesados'
 };
 
@@ -97,9 +97,7 @@ function normalizeCategory(raw) {
 
 function calculatePricing(rawPrice) {
   const price = Number(Number(rawPrice).toFixed(2));
-  const pix_discount_price = Number((price * 0.95).toFixed(2));
-  const installments = '6x de R$ ' + (price / 6).toFixed(2) + ' sem juros';
-  return { price, pix_discount_price, installments };
+  return { price };
 }
 
 function normalizeSpecs(rawSpecs) {
@@ -343,7 +341,7 @@ app.post('/api/products', (req, res) => {
 
     const items = readCatalog();
     const id = generateProductId(items);
-    const { price, pix_discount_price, installments } = calculatePricing(rawPrice);
+    const { price } = calculatePricing(rawPrice);
 
     let imagePath = DEFAULT_FALLBACK_IMAGE;
     if (body.imageDataUrl && typeof body.imageDataUrl === 'string' && body.imageDataUrl.trim()) {
@@ -379,8 +377,6 @@ app.post('/api/products', (req, res) => {
       category,
       metal,
       price,
-      installments,
-      pix_discount_price,
       image: imagePath,
       description,
       specs: normalizeSpecs(body.specs),
@@ -448,9 +444,9 @@ app.put('/api/products/:id', (req, res) => {
       }
       const pricing = calculatePricing(rawPrice);
       updated.price = pricing.price;
-      updated.pix_discount_price = pricing.pix_discount_price;
-      updated.installments = pricing.installments;
     }
+    delete updated.pix_discount_price;
+    delete updated.installments;
 
     if (body.description !== undefined) {
       updated.description = typeof body.description === 'string' ? body.description.trim() : current.description;
@@ -547,8 +543,9 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Servico de arquivos estaticos (sem cache agressivo para JSON dinamico)
+// Servico de arquivos estaticos com suporte a cleanUrls (paridade com vercel.json)
 app.use(express.static(SITE_DIR, {
+  extensions: ['html'],
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.json')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
